@@ -1,0 +1,16 @@
+{
+  "name": "latte-art-tutor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node scripts/verify.mjs --test",
+    "check": "node scripts/verify.mjs --check",
+    "verify": "node scripts/verify.mjs"
+  }
+}
