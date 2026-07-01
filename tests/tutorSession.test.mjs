@@ -183,6 +183,32 @@ test('falls back to the local tutor when AI diagnosis fails', async () => {
   assert.equal(store.saved[0].diagnosis.id, 'diagnosis-fallback');
 });
 
+test('can block silent fallback when server-backed OpenAI quota fails', async () => {
+  const store = createRecordingStore();
+  const session = createTutorSession({
+    store,
+    aiTutorRequiresApiKey: false,
+    fallbackOnAiError: false,
+    aiTutor: async () => {
+      throw new Error('OpenAI diagnosis failed 429: You exceeded your current quota, please check your plan and billing details.');
+    },
+  });
+
+  const result = await session.submitPour({
+    file: {
+      name: 'heart.png',
+      size: 100_000,
+      type: 'image/png',
+    },
+    imageDataUrl: 'data:image/png;base64,abc',
+    targetPattern: 'heart',
+  });
+
+  assert.equal(result.ok, false);
+  assert.match(result.message, /quota is exhausted/i);
+  assert.equal(store.saved.length, 0);
+});
+
 test('updates helpful ratings through the store', () => {
   const store = createRecordingStore();
   const session = createTutorSession({ store });

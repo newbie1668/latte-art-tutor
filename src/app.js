@@ -13,6 +13,7 @@ const session = createTutorSession({
   store,
   aiTutor: requestServerDiagnosis,
   aiTutorRequiresApiKey: false,
+  fallbackOnAiError: false,
 });
 
 let selectedFile = null;

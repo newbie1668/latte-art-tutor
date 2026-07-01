@@ -8,6 +8,7 @@ export function createTutorSession({
   diagnosisIdFactory,
   aiTutor = null,
   aiTutorRequiresApiKey = true,
+  fallbackOnAiError = true,
 } = {}) {
   async function submitPour({
     file,
@@ -40,21 +41,31 @@ export function createTutorSession({
       createdAt,
       idFactory,
     });
-    const diagnosis = await diagnoseWithTutor({
-      pour,
-      apiKey,
-      aiTutor,
-      aiTutorRequiresApiKey,
-      photoQuality,
-      createdAt,
-      diagnosisIdFactory,
-      onAiUsed() {
-        aiUsed = true;
-      },
-      onFallback(reason) {
-        fallbackReason = reason;
-      },
-    });
+    let diagnosis;
+
+    try {
+      diagnosis = await diagnoseWithTutor({
+        pour,
+        apiKey,
+        aiTutor,
+        aiTutorRequiresApiKey,
+        fallbackOnAiError,
+        photoQuality,
+        createdAt,
+        diagnosisIdFactory,
+        onAiUsed() {
+          aiUsed = true;
+        },
+        onFallback(reason) {
+          fallbackReason = reason;
+        },
+      });
+    } catch (error) {
+      return {
+        ok: false,
+        message: formatAiFailureMessage(error),
+      };
+    }
     const diagnosedPour = {
       ...pour,
       diagnosis,
@@ -87,6 +98,7 @@ async function diagnoseWithTutor({
   apiKey,
   aiTutor,
   aiTutorRequiresApiKey,
+  fallbackOnAiError,
   photoQuality,
   createdAt,
   diagnosisIdFactory,
@@ -105,7 +117,12 @@ async function diagnoseWithTutor({
       onAiUsed();
       return diagnosis;
     } catch (error) {
-      onFallback(error instanceof Error ? error.message : 'AI tutor unavailable');
+      const reason = error instanceof Error ? error.message : 'AI tutor unavailable';
+      onFallback(reason);
+
+      if (!fallbackOnAiError) {
+        throw new Error(reason);
+      }
     }
   }
 
@@ -115,4 +132,23 @@ async function diagnoseWithTutor({
     idFactory: diagnosisIdFactory,
     source: 'local-fallback',
   });
+}
+
+function formatAiFailureMessage(error) {
+  const reason = error instanceof Error ? error.message : String(error ?? '');
+  const normalized = reason.toLowerCase();
+
+  if (normalized.includes('quota') || normalized.includes('billing') || normalized.includes(' 429')) {
+    return 'OpenAI quota is exhausted. Add billing or credits in OpenAI, then try this photo again.';
+  }
+
+  if (normalized.includes('openai key') || normalized.includes('api key')) {
+    return 'OpenAI is not configured for this deployment. Add OPENAI_API_KEY in Vercel, then redeploy.';
+  }
+
+  if (normalized.includes('valid image') || normalized.includes('could not read')) {
+    return 'OpenAI could not read that photo. Try a clearer JPEG, PNG, or WebP image.';
+  }
+
+  return 'AI tutor is unavailable right now. Try again in a moment.';
 }
