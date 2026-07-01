@@ -228,7 +228,6 @@ function buildTutorPrompt(pour) {
     '',
     `Target pattern: ${pour.targetPattern || 'heart'}`,
     `Learner note: ${pour.userNote || 'None'}`,
-    `Learner-selected issue hint: ${pour.problemHint || 'None'}`,
     `Context: ${formatContext(pour.context)}`,
   ].join('\n');
 }

@@ -33,6 +33,7 @@ test('builds a Responses API request with image input and a strict diagnosis sch
   assert.equal(request.input[0].role, 'user');
   assert.equal(request.input[0].content[0].type, 'input_text');
   assert.match(request.input[0].content[0].text, /r\/latteart/i);
+  assert.doesNotMatch(request.input[0].content[0].text, /Learner-selected issue hint/i);
   assert.equal(request.input[0].content[1].type, 'input_image');
   assert.equal(request.input[0].content[1].image_url, pour.imageDataUrl);
   assert.equal(request.text.format.type, 'json_schema');

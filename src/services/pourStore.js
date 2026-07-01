@@ -19,6 +19,23 @@ export function createPourStore({
     return savePour(pour);
   }
 
+  function deletePour(id) {
+    const pours = readPours(storage, key);
+    const nextPours = pours.filter((pour) => pour.id !== id);
+
+    if (nextPours.length === pours.length) {
+      return false;
+    }
+
+    if (nextPours.length === 0) {
+      storage.removeItem(key);
+    } else {
+      writePours(storage, key, nextPours);
+    }
+
+    return true;
+  }
+
   function clear() {
     storage.removeItem(key);
   }
@@ -27,6 +44,7 @@ export function createPourStore({
     listPours,
     savePour,
     updatePour,
+    deletePour,
     clear,
   };
 }

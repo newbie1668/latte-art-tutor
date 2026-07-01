@@ -148,6 +148,7 @@ h2 {
 
 .practice-focus,
 .composer,
+.new-post-cta,
 .pour-card,
 .empty-state {
   margin-top: 14px;
@@ -159,6 +160,42 @@ h2 {
 
 .composer {
   padding: 14px;
+}
+
+.hero-feed {
+  margin-top: 14px;
+}
+
+.hero-feed .pour-card {
+  margin-top: 0;
+}
+
+.new-post-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  background: #fffefa;
+}
+
+.new-post-cta > div {
+  min-width: 0;
+}
+
+.new-post-cta h2 {
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+
+.new-post-cta .primary-action {
+  flex: 0 0 auto;
+  min-height: 46px;
+  padding: 0 14px;
+}
+
+.new-post-cta .form-status {
+  margin-top: 8px;
 }
 
 .practice-focus {
@@ -258,6 +295,15 @@ svg {
   object-fit: cover;
 }
 
+.upload-target.has-preview {
+  min-height: 320px;
+  border-style: solid;
+}
+
+.upload-target.has-preview img {
+  min-height: 320px;
+}
+
 .upload-copy {
   position: absolute;
   bottom: 16px;
@@ -276,12 +322,6 @@ svg {
   width: 156px;
   height: 156px;
   stroke-width: 0;
-}
-
-.field-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
 label {
@@ -375,6 +415,132 @@ button:focus-visible,
 .feed {
   display: grid;
   gap: 14px;
+  margin-top: 14px;
+}
+
+.feed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+}
+
+.feed .empty-state {
+  margin-top: 0;
+}
+
+.danger-button {
+  background: #f6e8e4;
+  color: var(--brick);
+}
+
+.history-log {
+  overflow: hidden;
+  border: 1px solid var(--espresso);
+  border-radius: var(--radius);
+  background: var(--porcelain);
+  box-shadow: var(--shadow);
+}
+
+.history-log > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  color: var(--espresso);
+}
+
+.history-log > summary span {
+  font-size: 0.92rem;
+}
+
+.history-log > summary small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.history-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.history-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.log-entry {
+  border: 0;
+  border-radius: 0;
+  background: var(--porcelain);
+}
+
+.log-entry > summary {
+  padding: 11px 14px;
+  color: var(--ink);
+}
+
+.log-entry-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.log-entry-main strong {
+  color: var(--espresso);
+  font-size: 0.95rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.log-entry-main small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.log-entry-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+
+.log-entry-body p {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.log-entry-body dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.log-entry-body dt {
+  color: var(--brick);
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.log-entry-body dd {
+  margin: 3px 0 0;
+  line-height: 1.4;
+}
+
+.log-delete {
+  justify-self: start;
 }
 
 .empty-state {
@@ -403,6 +569,11 @@ button:focus-visible,
   background: #d7e4dd;
 }
 
+.pour-card.is-hero .pour-image {
+  aspect-ratio: 1 / 1;
+  max-height: 68vh;
+}
+
 .post-meta {
   display: flex;
   flex-wrap: wrap;
@@ -424,7 +595,7 @@ button:focus-visible,
 .pour-card h2,
 .pour-card .summary,
 .tutor-block,
-.glossary-row,
+.glossary-panel,
 .note-edit,
 .card-actions {
   margin-right: 14px;
@@ -434,6 +605,10 @@ button:focus-visible,
 .pour-card h2 {
   margin-top: 10px;
   color: var(--espresso);
+}
+
+.pour-card.is-hero h2 {
+  font-size: 1.45rem;
 }
 
 .summary {
@@ -473,13 +648,6 @@ button:focus-visible,
   padding-left: 20px;
 }
 
-.glossary-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 12px;
-}
-
 details {
   max-width: 100%;
   border: 1px solid var(--line);
@@ -506,6 +674,75 @@ details p {
   color: var(--muted);
   font-size: 0.9rem;
   line-height: 1.35;
+}
+
+.glossary-panel {
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+.glossary-panel summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  cursor: pointer;
+}
+
+.glossary-panel summary::after {
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: "";
+  flex: 0 0 auto;
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.glossary-panel[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.glossary-panel summary span {
+  min-width: 0;
+}
+
+.glossary-panel summary small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.glossary-list {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 1px 0 0;
+  background: var(--line);
+}
+
+.glossary-list div {
+  padding: 12px;
+  background: #fffefa;
+}
+
+.glossary-list dt {
+  color: var(--teal);
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1.2;
+  text-transform: lowercase;
+}
+
+.glossary-list dd {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.4;
 }
 
 .note-edit {
@@ -543,16 +780,13 @@ details p {
   .topbar,
   .progress-band,
   .practice-focus,
+  .hero-feed,
   .composer,
+  .new-post-cta,
   .feed {
     max-width: 620px;
     margin-right: auto;
     margin-left: auto;
-  }
-
-  .feed {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 960px;
   }
 
   .empty-state {
@@ -574,7 +808,12 @@ details p {
     grid-template-columns: 1fr;
   }
 
-  .field-grid {
-    grid-template-columns: 1fr;
+  .new-post-cta {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .new-post-cta .primary-action {
+    width: 100%;
   }
 }

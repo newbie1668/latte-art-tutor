@@ -1,6 +1,7 @@
 import { TARGET_PATTERNS } from './domain/diagnosis.js';
 import { updatePourNote, validateImageFile } from './domain/pour.js';
 import { requestAiDiagnosis } from './services/aiTutor.js';
+import { createCritiqueFeedLayout } from './services/feedLayout.js';
 import { getPracticeFocus } from './services/practiceFocus.js';
 import { calculateProgress } from './services/progress.js';
 import { createPourStore } from './services/pourStore.js';
@@ -18,31 +19,12 @@ let selectedFile = null;
 let selectedImageDataUrl = '';
 let statusMessage = '';
 let isSubmitting = false;
+let isComposerOpen = false;
 let formState = {
   targetPattern: 'heart',
-  problemHint: '',
-  photoQuality: 'good',
   userNote: '',
   apiKey: readApiKey(),
 };
-
-const problemHints = [
-  { value: '', label: 'What looks off?', text: '' },
-  { value: 'too narrow in the middle', label: 'Too narrow', text: 'too narrow in the middle' },
-  { value: 'blobby and heavy', label: 'Blobby', text: 'blobby and heavy' },
-  { value: 'washed out contrast', label: 'Washed out', text: 'washed out contrast' },
-  { value: 'milk looks bubbly', label: 'Bubbly milk', text: 'milk looks bubbly' },
-  { value: 'milk is sinking', label: 'Sinking lines', text: 'milk is sinking' },
-  { value: 'off center and crooked', label: 'Off center', text: 'off center and crooked' },
-  { value: 'pull through dragged the shape', label: 'Messy finish', text: 'pull through dragged the shape' },
-];
-
-const photoQualityOptions = [
-  { value: 'good', label: 'Clear photo' },
-  { value: 'blurry', label: 'Blurry' },
-  { value: 'dark', label: 'Too dark' },
-  { value: 'not-latte-art', label: 'Not latte art' },
-];
 
 render();
 
@@ -51,6 +33,8 @@ function render() {
   const progress = calculateProgress(pours);
   const practiceFocus = getPracticeFocus(pours);
   const topIssue = progress.recurringIssues[0];
+  const { heroPour, logPours } = createCritiqueFeedLayout(pours);
+  const shouldShowComposer = !heroPour || isComposerOpen;
 
   app.innerHTML = `
     <main class="app-shell">
@@ -82,81 +66,9 @@ function render() {
 
       ${renderPracticeFocus(practiceFocus)}
 
-      <section class="composer" aria-labelledby="composer-title">
-        <div class="composer-head">
-          <div>
-            <p class="eyebrow">New post</p>
-            <h2 id="composer-title">Ask for critique</h2>
-          </div>
-          <button class="icon-button" type="button" data-action="clear-selection" aria-label="Clear selected photo" title="Clear selected photo">
-            ${iconClose()}
-          </button>
-        </div>
-
-        <form id="pour-form" class="pour-form">
-          <label class="upload-target ${selectedImageDataUrl ? 'has-preview' : ''}">
-            <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
-            ${selectedImageDataUrl ? `
-              <img src="${escapeAttribute(selectedImageDataUrl)}" alt="Selected latte art preview">
-            ` : `
-              <span class="upload-art" aria-hidden="true">${sampleCupSvg()}</span>
-              <span class="upload-copy">Add pour photo</span>
-            `}
-          </label>
-
-          <div class="field-grid">
-            <label>
-              <span>Target</span>
-              <select id="target-pattern">
-                ${TARGET_PATTERNS.map((pattern) => `
-                  <option value="${pattern.id}" ${pattern.id === formState.targetPattern ? 'selected' : ''}>${escapeHtml(pattern.label)}</option>
-                `).join('')}
-              </select>
-            </label>
-            <label>
-              <span>Read</span>
-              <select id="problem-hint">
-                ${problemHints.map((hint) => `
-                  <option value="${escapeAttribute(hint.text)}" ${hint.text === formState.problemHint ? 'selected' : ''}>${escapeHtml(hint.label)}</option>
-                `).join('')}
-              </select>
-            </label>
-          </div>
-
-          <label>
-            <span>Photo</span>
-            <select id="photo-quality">
-              ${photoQualityOptions.map((option) => `
-                <option value="${option.value}" ${option.value === formState.photoQuality ? 'selected' : ''}>${escapeHtml(option.label)}</option>
-              `).join('')}
-            </select>
-          </label>
-
-          <label>
-            <span>Practice note</span>
-            <textarea id="user-note" maxlength="180" rows="3" placeholder="What were you trying to fix?">${escapeHtml(formState.userNote)}</textarea>
-          </label>
-
-          <details class="ai-settings" ${formState.apiKey ? 'open' : ''}>
-            <summary>AI tutor</summary>
-            <label>
-              <span>OpenAI key</span>
-              <input id="api-key" type="password" autocomplete="off" placeholder="sk-..." value="${escapeAttribute(formState.apiKey)}">
-            </label>
-          </details>
-
-          ${statusMessage ? `<p class="form-status" role="status">${escapeHtml(statusMessage)}</p>` : ''}
-
-          <button class="primary-action" type="submit" ${isSubmitting ? 'disabled' : ''}>
-            ${iconCamera()}
-            <span>${isSubmitting ? 'Reading pour' : 'Ask tutor'}</span>
-          </button>
-        </form>
-      </section>
-
-      <section class="feed" aria-label="Saved pour critiques">
-        ${pours.length ? pours.map(renderPourCard).join('') : renderEmptyState()}
-      </section>
+      ${heroPour ? renderHeroPour(heroPour) : ''}
+      ${shouldShowComposer ? renderComposer(Boolean(heroPour)) : renderNewPostCta()}
+      ${renderPourLog(logPours, Boolean(heroPour))}
     </main>
   `;
 
@@ -189,17 +101,96 @@ function renderPracticeFocus(focus) {
   `;
 }
 
-function renderPourCard(pour) {
-  const diagnosis = pour.diagnosis;
-  const created = new Intl.DateTimeFormat(undefined, {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(pour.createdAt));
+function renderHeroPour(pour) {
+  return `
+    <section class="hero-feed" aria-label="Latest pour critique">
+      ${renderPourCard(pour, { isHero: true })}
+    </section>
+  `;
+}
+
+function renderComposer(hasSavedPours) {
+  const hasSelection = Boolean(selectedFile || selectedImageDataUrl);
+  const closeLabel = hasSavedPours && !hasSelection ? 'Close new post' : 'Clear selected photo';
 
   return `
-    <article class="pour-card" data-pour-id="${escapeAttribute(pour.id)}">
+    <section class="composer" aria-labelledby="composer-title">
+      <div class="composer-head">
+        <div>
+          <p class="eyebrow">New post</p>
+          <h2 id="composer-title">Ask for critique</h2>
+        </div>
+        <button class="icon-button" type="button" data-action="clear-selection" aria-label="${closeLabel}" title="${closeLabel}">
+          ${iconClose()}
+        </button>
+      </div>
+
+      <form id="pour-form" class="pour-form">
+        <label class="upload-target ${selectedImageDataUrl ? 'has-preview' : ''}">
+          <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
+          ${selectedImageDataUrl ? `
+            <img src="${escapeAttribute(selectedImageDataUrl)}" alt="Selected latte art preview">
+          ` : `
+            <span class="upload-art" aria-hidden="true">${sampleCupSvg()}</span>
+            <span class="upload-copy">Add pour photo</span>
+          `}
+        </label>
+
+        <label>
+          <span>Target</span>
+          <select id="target-pattern">
+            ${TARGET_PATTERNS.map((pattern) => `
+              <option value="${pattern.id}" ${pattern.id === formState.targetPattern ? 'selected' : ''}>${escapeHtml(pattern.label)}</option>
+            `).join('')}
+          </select>
+        </label>
+
+        <label>
+          <span>Practice note</span>
+          <textarea id="user-note" maxlength="180" rows="3" placeholder="What were you trying to fix?">${escapeHtml(formState.userNote)}</textarea>
+        </label>
+
+        <details class="ai-settings" ${formState.apiKey ? 'open' : ''}>
+          <summary>AI tutor</summary>
+          <label>
+            <span>OpenAI key</span>
+            <input id="api-key" type="password" autocomplete="off" placeholder="sk-..." value="${escapeAttribute(formState.apiKey)}">
+          </label>
+        </details>
+
+        ${statusMessage ? `<p class="form-status" role="status">${escapeHtml(statusMessage)}</p>` : ''}
+
+        <button class="primary-action" type="submit" ${isSubmitting ? 'disabled' : ''}>
+          ${iconCamera()}
+          <span>${isSubmitting ? 'Reading pour' : 'Ask tutor'}</span>
+        </button>
+      </form>
+    </section>
+  `;
+}
+
+function renderNewPostCta() {
+  return `
+    <section class="new-post-cta" aria-label="Create a new critique post">
+      <div>
+        <p class="eyebrow">New post</p>
+        <h2>Ask for another critique</h2>
+        ${statusMessage ? `<p class="form-status" role="status">${escapeHtml(statusMessage)}</p>` : ''}
+      </div>
+      <button class="primary-action" type="button" data-action="open-composer">
+        ${iconCamera()}
+        <span>New post</span>
+      </button>
+    </section>
+  `;
+}
+
+function renderPourCard(pour, { isHero = false } = {}) {
+  const diagnosis = pour.diagnosis;
+  const created = formatPourDate(pour.createdAt);
+
+  return `
+    <article class="pour-card${isHero ? ' is-hero' : ''}" data-pour-id="${escapeAttribute(pour.id)}">
       <img class="pour-image" src="${escapeAttribute(pour.imageDataUrl)}" alt="Latte art pour from ${escapeAttribute(created)}">
       <div class="post-meta">
         <span>${escapeHtml(created)}</span>
@@ -230,14 +221,7 @@ function renderPourCard(pour) {
         </div>
       </dl>
 
-      <div class="glossary-row">
-        ${diagnosis.glossaryTerms.map((entry) => `
-          <details>
-            <summary>${escapeHtml(entry.term)}</summary>
-            <p>${escapeHtml(entry.definition)}</p>
-          </details>
-        `).join('')}
-      </div>
+      ${renderGlossary(diagnosis.glossaryTerms)}
 
       <label class="note-edit">
         <span>Your note</span>
@@ -251,11 +235,112 @@ function renderPourCard(pour) {
         <button type="button" class="${pour.helpfulRating === 'not-helpful' ? 'is-selected' : ''}" data-action="rate" data-id="${escapeAttribute(pour.id)}" data-rating="not-helpful" aria-label="Mark tutor critique as not helpful" title="Not helpful">
           ${iconThumbDown()}
         </button>
+        <button type="button" class="danger-button" data-action="delete-pour" data-id="${escapeAttribute(pour.id)}" aria-label="Delete this pour log" title="Delete pour log">
+          ${iconTrash()}
+        </button>
         <button type="button" data-action="save-note" data-id="${escapeAttribute(pour.id)}">
           Save note
         </button>
       </div>
     </article>
+  `;
+}
+
+function renderGlossary(glossaryTerms) {
+  if (!glossaryTerms.length) {
+    return '';
+  }
+
+  const termCount = glossaryTerms.length;
+
+  return `
+    <details class="glossary-panel">
+      <summary>
+        <span>Terms in this critique</span>
+        <small>${termCount} ${termCount === 1 ? 'term' : 'terms'}</small>
+      </summary>
+      <dl class="glossary-list">
+        ${glossaryTerms.map((entry) => `
+          <div>
+            <dt>${escapeHtml(entry.term)}</dt>
+            <dd>${escapeHtml(entry.definition)}</dd>
+          </div>
+        `).join('')}
+      </dl>
+    </details>
+  `;
+}
+
+function renderPourLog(logPours, hasHeroPour) {
+  if (!hasHeroPour) {
+    return `
+      <section class="feed" aria-label="Saved pour critiques">
+        ${renderEmptyState()}
+      </section>
+    `;
+  }
+
+  return `
+    <section class="feed compact-feed" aria-label="Pour log">
+      <div class="feed-head">
+        <div>
+          <p class="eyebrow">Pour log</p>
+          <h2>Saved critiques</h2>
+        </div>
+        <button class="icon-button danger-button" type="button" data-action="reset-pours" aria-label="Reset saved pour history" title="Reset saved pour history">
+          ${iconTrash()}
+        </button>
+      </div>
+      <details class="history-log">
+        <summary>
+          <span>Compact log</span>
+          <small>${logPours.length} saved</small>
+        </summary>
+        <ol class="history-list">
+          ${logPours.map(renderLogItem).join('')}
+        </ol>
+      </details>
+    </section>
+  `;
+}
+
+function renderLogItem(pour) {
+  const diagnosis = pour.diagnosis;
+  const created = formatPourDate(pour.createdAt);
+  const issueTitle = diagnosis?.primaryIssue?.title ?? 'Saved pour';
+  const summary = diagnosis?.summary ?? 'No diagnosis saved yet.';
+  const cue = diagnosis?.correctionCue ?? 'No correction cue saved yet.';
+  const source = diagnosis ? sourceLabel(diagnosis.source) : 'Saved';
+
+  return `
+    <li>
+      <details class="log-entry">
+        <summary>
+          <span class="log-entry-main">
+            <strong>${escapeHtml(issueTitle)}</strong>
+            <small>${escapeHtml(created)} &middot; ${escapeHtml(pour.targetPattern)} &middot; ${escapeHtml(source)}</small>
+          </span>
+        </summary>
+        <div class="log-entry-body">
+          <p>${escapeHtml(summary)}</p>
+          <dl>
+            <div>
+              <dt>Fix next</dt>
+              <dd>${escapeHtml(cue)}</dd>
+            </div>
+            ${pour.userNote ? `
+              <div>
+                <dt>Note</dt>
+                <dd>${escapeHtml(pour.userNote)}</dd>
+              </div>
+            ` : ''}
+          </dl>
+          <button class="icon-button danger-button log-delete" type="button" data-action="delete-pour" data-id="${escapeAttribute(pour.id)}" aria-label="Delete ${escapeAttribute(created)} pour log" title="Delete pour log">
+            ${iconTrash()}
+          </button>
+        </div>
+      </details>
+    </li>
   `;
 }
 
@@ -275,12 +360,6 @@ function bindEvents() {
   document.querySelector('#target-pattern')?.addEventListener('change', (event) => {
     formState.targetPattern = event.target.value;
   });
-  document.querySelector('#problem-hint')?.addEventListener('change', (event) => {
-    formState.problemHint = event.target.value;
-  });
-  document.querySelector('#photo-quality')?.addEventListener('change', (event) => {
-    formState.photoQuality = event.target.value;
-  });
   document.querySelector('#user-note')?.addEventListener('input', (event) => {
     formState.userNote = event.target.value;
   });
@@ -289,9 +368,20 @@ function bindEvents() {
     writeApiKey(formState.apiKey);
   });
 
+  document.querySelectorAll('[data-action="open-composer"]').forEach((button) => {
+    button.addEventListener('click', () => {
+      isComposerOpen = true;
+      statusMessage = '';
+      render();
+    });
+  });
   document.querySelectorAll('[data-action="clear-selection"]').forEach((button) => {
     button.addEventListener('click', () => {
+      const hasSelection = Boolean(selectedFile || selectedImageDataUrl);
       clearSelection();
+      if (!hasSelection && store.listPours().length) {
+        isComposerOpen = false;
+      }
       render();
     });
   });
@@ -304,11 +394,18 @@ function bindEvents() {
   document.querySelectorAll('[data-action="jump-to-pour"]').forEach((button) => {
     button.addEventListener('click', handleJumpToPour);
   });
+  document.querySelectorAll('[data-action="delete-pour"]').forEach((button) => {
+    button.addEventListener('click', handleDeletePour);
+  });
+  document.querySelectorAll('[data-action="reset-pours"]').forEach((button) => {
+    button.addEventListener('click', handleResetPours);
+  });
 }
 
 function handleFileChange(event) {
   const file = event.target.files?.[0];
   const validation = validateImageFile(file);
+  isComposerOpen = true;
 
   if (!validation.valid) {
     selectedFile = null;
@@ -364,8 +461,6 @@ async function handleSubmit(event) {
       file: selectedFile,
       imageDataUrl: selectedImageDataUrl,
       targetPattern: formState.targetPattern,
-      problemHint: formState.problemHint,
-      photoQuality: formState.photoQuality,
       userNote: formState.userNote,
       apiKey: formState.apiKey,
     });
@@ -385,10 +480,9 @@ async function handleSubmit(event) {
   }
 
   clearSelection();
+  isComposerOpen = false;
   formState = {
     targetPattern: 'heart',
-    problemHint: '',
-    photoQuality: 'good',
     userNote: '',
     apiKey: formState.apiKey,
   };
@@ -434,10 +528,57 @@ function handleJumpToPour(event) {
   });
 }
 
+function handleDeletePour(event) {
+  event.stopPropagation();
+  const id = event.currentTarget.dataset.id;
+  const pour = store.listPours().find((item) => item.id === id);
+
+  if (!pour) {
+    return;
+  }
+
+  const created = formatPourDate(pour.createdAt);
+  const confirmed = globalThis.confirm?.(`Delete the ${created} pour log from this browser?`) ?? true;
+
+  if (!confirmed) {
+    return;
+  }
+
+  store.deletePour(id);
+  statusMessage = 'Pour log deleted.';
+  render();
+}
+
+function handleResetPours() {
+  if (!store.listPours().length) {
+    return;
+  }
+
+  const confirmed = globalThis.confirm?.('Delete every saved pour log from this browser?') ?? true;
+
+  if (!confirmed) {
+    return;
+  }
+
+  store.clear();
+  isComposerOpen = true;
+  statusMessage = 'Saved pour history reset.';
+  render();
+}
+
 function clearSelection() {
   selectedFile = null;
   selectedImageDataUrl = '';
   statusMessage = '';
+}
+
+function formatPourDate(createdAt) {
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(createdAt));
 }
 
 function sourceLabel(source) {
@@ -522,6 +663,14 @@ function iconThumbDown() {
   return `
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M7 14V4H4v10h3Zm3.2-10H17a2 2 0 0 1 1.9 1.4l1.5 5A2 2 0 0 1 18.5 13H15l.5 3.4a2 2 0 0 1-.6 1.7L14 19l-4-5V4Z"></path>
+    </svg>
+  `;
+}
+
+function iconTrash() {
+  return `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path>
     </svg>
   `;
 }

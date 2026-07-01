@@ -54,6 +54,42 @@ test('updates an existing pour without duplicating it', () => {
   assert.equal(store.listPours()[0].userNote, 'saved note');
 });
 
+test('deletes a single pour while keeping the rest of the log', () => {
+  const storage = createMemoryStorage();
+  const store = createPourStore({ storage });
+  const keep = createPour({
+    imageDataUrl: 'data:image/png;base64,keep',
+    createdAt: '2026-06-14T09:00:00.000Z',
+    idFactory: () => 'keep',
+  });
+  const remove = createPour({
+    imageDataUrl: 'data:image/png;base64,remove',
+    createdAt: '2026-06-15T09:00:00.000Z',
+    idFactory: () => 'remove',
+  });
+
+  store.savePour(keep);
+  store.savePour(remove);
+
+  assert.equal(store.deletePour('remove'), true);
+  assert.equal(store.deletePour('missing'), false);
+  assert.deepEqual(store.listPours().map((pour) => pour.id), ['keep']);
+});
+
+test('clears every saved pour from storage', () => {
+  const storage = createMemoryStorage();
+  const store = createPourStore({ storage });
+  const pour = createPour({
+    imageDataUrl: 'data:image/png;base64,abc',
+    idFactory: () => 'pour-1',
+  });
+
+  store.savePour(pour);
+  store.clear();
+
+  assert.deepEqual(store.listPours(), []);
+});
+
 function createMemoryStorage() {
   const values = new Map();
 
