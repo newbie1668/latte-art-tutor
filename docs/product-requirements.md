@@ -231,7 +231,7 @@ Lagging indicators:
 ## Risks
 
 - Photo-only diagnosis can overstate certainty. Mitigation: use confidence levels and ask for missing context.
-- Static prototype API-key handling is not production safe. Mitigation: use local browser storage only for the prototype and move OpenAI calls behind a backend proxy before public release.
+- Static browser clients cannot safely own production API keys. Mitigation: keep the key in ignored `.env` for local development and use a backend proxy before public release.
 - Poor mobile capture can degrade diagnosis. Mitigation: add capture guidance and photo-quality checks.
 - Beginner frustration may cause churn. Mitigation: supportive tone, one-drill focus, visible progress history.
 

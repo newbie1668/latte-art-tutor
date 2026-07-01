@@ -99,6 +99,58 @@ test('uses an AI tutor when one is configured and an API key is provided', async
   assert.equal(store.saved[0].diagnosis.id, 'diagnosis-ai');
 });
 
+test('uses a server-backed AI tutor without exposing a browser API key', async () => {
+  const store = createRecordingStore();
+  const session = createTutorSession({
+    store,
+    now: () => '2026-07-01T10:00:00.000Z',
+    idFactory: () => 'pour-server-ai',
+    aiTutorRequiresApiKey: false,
+    aiTutor: async ({ pour, apiKey, createdAt }) => ({
+      id: 'diagnosis-server-ai',
+      pourId: pour.id,
+      createdAt,
+      source: 'ai',
+      patternGuess: pour.targetPattern,
+      primaryIssue: {
+        id: 'started-too-late',
+        title: 'The design started too late',
+      },
+      secondaryIssues: [],
+      visibleEvidence: ['The design is narrow and centered.'],
+      correctionCue: apiKey
+        ? 'The browser should not pass a real key here.'
+        : 'Start the visible design earlier.',
+      nextDrill: {
+        title: 'Heart reset drill',
+        steps: ['Set the base.', 'Push a wider circle.'],
+      },
+      confidence: {
+        level: 'medium',
+        reason: 'The image has enough visible contrast.',
+      },
+      followUpQuestion: 'Did the heart spread wider?',
+      glossaryTerms: [],
+      summary: 'Start earlier so the shape has room to spread.',
+    }),
+  });
+
+  const result = await session.submitPour({
+    file: {
+      name: 'heart.png',
+      size: 100_000,
+      type: 'image/png',
+    },
+    imageDataUrl: 'data:image/png;base64,abc',
+    targetPattern: 'heart',
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.aiUsed, true);
+  assert.equal(result.pour.diagnosis.source, 'ai');
+  assert.equal(result.pour.diagnosis.correctionCue, 'Start the visible design earlier.');
+});
+
 test('falls back to the local tutor when AI diagnosis fails', async () => {
   const store = createRecordingStore();
   const session = createTutorSession({

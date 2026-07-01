@@ -1,18 +1,18 @@
 import { TARGET_PATTERNS } from './domain/diagnosis.js';
 import { updatePourNote, validateImageFile } from './domain/pour.js';
-import { requestAiDiagnosis } from './services/aiTutor.js';
 import { createCritiqueFeedLayout } from './services/feedLayout.js';
 import { getPracticeFocus } from './services/practiceFocus.js';
 import { calculateProgress } from './services/progress.js';
 import { createPourStore } from './services/pourStore.js';
+import { requestServerDiagnosis } from './services/serverTutor.js';
 import { createTutorSession } from './services/tutorSession.js';
 
-const API_KEY_STORAGE_KEY = 'latte-art-tutor:openai-key';
 const app = document.querySelector('#app');
 const store = createPourStore();
 const session = createTutorSession({
   store,
-  aiTutor: requestAiDiagnosis,
+  aiTutor: requestServerDiagnosis,
+  aiTutorRequiresApiKey: false,
 });
 
 let selectedFile = null;
@@ -23,7 +23,6 @@ let isComposerOpen = false;
 let formState = {
   targetPattern: 'heart',
   userNote: '',
-  apiKey: readApiKey(),
 };
 
 render();
@@ -149,14 +148,6 @@ function renderComposer(hasSavedPours) {
           <span>Practice note</span>
           <textarea id="user-note" maxlength="180" rows="3" placeholder="What were you trying to fix?">${escapeHtml(formState.userNote)}</textarea>
         </label>
-
-        <details class="ai-settings" ${formState.apiKey ? 'open' : ''}>
-          <summary>AI tutor</summary>
-          <label>
-            <span>OpenAI key</span>
-            <input id="api-key" type="password" autocomplete="off" placeholder="sk-..." value="${escapeAttribute(formState.apiKey)}">
-          </label>
-        </details>
 
         ${statusMessage ? `<p class="form-status" role="status">${escapeHtml(statusMessage)}</p>` : ''}
 
@@ -322,6 +313,7 @@ function renderLogItem(pour) {
           </span>
         </summary>
         <div class="log-entry-body">
+          <img class="log-entry-photo" src="${escapeAttribute(pour.imageDataUrl)}" alt="Latte art pour from ${escapeAttribute(created)}" loading="lazy">
           <p>${escapeHtml(summary)}</p>
           <dl>
             <div>
@@ -363,11 +355,6 @@ function bindEvents() {
   document.querySelector('#user-note')?.addEventListener('input', (event) => {
     formState.userNote = event.target.value;
   });
-  document.querySelector('#api-key')?.addEventListener('input', (event) => {
-    formState.apiKey = event.target.value.trim();
-    writeApiKey(formState.apiKey);
-  });
-
   document.querySelectorAll('[data-action="open-composer"]').forEach((button) => {
     button.addEventListener('click', () => {
       isComposerOpen = true;
@@ -449,9 +436,7 @@ async function handleSubmit(event) {
   }
 
   isSubmitting = true;
-  statusMessage = formState.apiKey
-    ? 'AI tutor is reading the photo...'
-    : 'Tutor is preparing the critique...';
+  statusMessage = 'AI tutor is reading the photo...';
   render();
 
   let result;
@@ -462,7 +447,6 @@ async function handleSubmit(event) {
       imageDataUrl: selectedImageDataUrl,
       targetPattern: formState.targetPattern,
       userNote: formState.userNote,
-      apiKey: formState.apiKey,
     });
   } catch {
     isSubmitting = false;
@@ -484,7 +468,6 @@ async function handleSubmit(event) {
   formState = {
     targetPattern: 'heart',
     userNote: '',
-    apiKey: formState.apiKey,
   };
   statusMessage = result.aiUsed
     ? 'AI tutor critique saved.'
@@ -583,26 +566,6 @@ function formatPourDate(createdAt) {
 
 function sourceLabel(source) {
   return source === 'ai' ? 'AI tutor' : 'Local fallback';
-}
-
-function readApiKey() {
-  try {
-    return localStorage.getItem(API_KEY_STORAGE_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-function writeApiKey(apiKey) {
-  try {
-    if (apiKey) {
-      localStorage.setItem(API_KEY_STORAGE_KEY, apiKey);
-    } else {
-      localStorage.removeItem(API_KEY_STORAGE_KEY);
-    }
-  } catch {
-    // Local storage can be unavailable in private browsing contexts.
-  }
 }
 
 function escapeHtml(value) {

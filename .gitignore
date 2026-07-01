@@ -5,4 +5,5 @@ dist/
 .playwright-mcp/
 .env
 .env.*
+!.env.example
 .vercel

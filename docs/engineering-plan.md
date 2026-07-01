@@ -11,8 +11,8 @@ Start with a mobile-first single-user web app that proves the full learning loop
 
 - Framework: Static HTML, CSS, and vanilla JavaScript modules.
 - Styling: One scoped CSS file with responsive mobile-first layout.
-- AI: OpenAI Responses API adapter with strict structured output and dependency-injected fetch.
-- State: JavaScript state plus localStorage for v1 persistence, including the local prototype API key.
+- AI: Local and Vercel `/api/diagnose` proxies plus OpenAI Responses API adapter with strict structured output and dependency-injected fetch.
+- State: JavaScript state plus localStorage for v1 practice history.
 - Testing: Node's built-in test runner for AI request contracts, diagnosis, storage, progress, return focus, and validation logic.
 - Browser verification: Rendered viewport checks for mobile and desktop, plus manual live-server pass before public deployment.
 
@@ -119,7 +119,7 @@ Verification:
 Keep the diagnosis boundary explicit:
 
 - UI calls `createTutorSession().submitPour(input)`.
-- The session tries the AI tutor adapter when an API key is present.
+- The session tries the server-backed AI tutor adapter and falls back locally if it is unavailable.
 - AI and local fallback both return a structured `Diagnosis`.
 - The UI should not depend on how the diagnosis was generated.
 
@@ -127,7 +127,9 @@ Suggested module boundaries after implementation begins:
 
 - `src/domain/pour.js`: data shape helpers and validation.
 - `src/domain/diagnosis.js`: diagnosis taxonomy and result helpers.
+- `api/diagnose.js`: Vercel production diagnosis endpoint.
 - `src/services/aiTutor.js`: OpenAI Responses API request, response parsing, and diagnosis normalization.
+- `src/services/serverTutor.js`: browser-side request to the local diagnosis proxy.
 - `src/services/diagnosisEngine.js`: local v1 diagnosis logic.
 - `src/services/tutorSession.js`: submit/rate orchestration with AI fallback.
 - `src/services/practiceFocus.js`: next-open practice cue from saved diagnoses.
@@ -160,10 +162,10 @@ Before calling the implementation complete:
 ## Known Tradeoffs
 
 - Local persistence is fast for v1 but not cross-device.
-- Static local prototypes cannot safely own production API keys, so v1 stores a key only in the user's browser for testing.
+- Static browser clients cannot safely own production API keys, so the local server reads the key from ignored `.env`.
 - The local fallback keeps the product usable when AI is unavailable but is not a substitute for real image reasoning.
-- Production should move OpenAI calls behind a backend proxy before broader release.
+- Production should replace the local proxy with a deployed backend before broader release.
 
 ## Immediate Next Step After Sign-Off
 
-Run `npm run verify`, preview with `npm run serve` in an unrestricted local environment, then move the OpenAI call behind a backend proxy before any public deployment.
+Run `npm run verify`, add `OPENAI_API_KEY` to `.env`, then preview with `npm run serve` in an unrestricted local environment.

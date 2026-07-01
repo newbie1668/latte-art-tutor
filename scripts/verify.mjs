@@ -14,8 +14,10 @@ if (!['--all', '--check', '--test'].includes(mode)) {
 if (shouldRunChecks) {
   runNode(['--check', 'scripts/serve.mjs']);
   runNode(['--check', 'scripts/verify.mjs']);
+  runNode(['--check', 'api/diagnose.js']);
   runNode(['--check', 'src/app.js']);
   runNode(['--check', 'src/services/aiTutor.js']);
+  runNode(['--check', 'src/services/serverTutor.js']);
   runNode(['--check', 'src/services/tutorSession.js']);
 }
 

@@ -7,6 +7,7 @@ export function createTutorSession({
   idFactory,
   diagnosisIdFactory,
   aiTutor = null,
+  aiTutorRequiresApiKey = true,
 } = {}) {
   async function submitPour({
     file,
@@ -43,6 +44,7 @@ export function createTutorSession({
       pour,
       apiKey,
       aiTutor,
+      aiTutorRequiresApiKey,
       photoQuality,
       createdAt,
       diagnosisIdFactory,
@@ -84,13 +86,14 @@ async function diagnoseWithTutor({
   pour,
   apiKey,
   aiTutor,
+  aiTutorRequiresApiKey,
   photoQuality,
   createdAt,
   diagnosisIdFactory,
   onAiUsed,
   onFallback,
 }) {
-  if (apiKey && typeof aiTutor === 'function') {
+  if (typeof aiTutor === 'function' && (!aiTutorRequiresApiKey || apiKey)) {
     try {
       const diagnosis = await aiTutor({
         pour,

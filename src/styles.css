@@ -398,20 +398,6 @@ button:focus-visible,
   opacity: 0.72;
 }
 
-.ai-settings {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: #f4f8f1;
-}
-
-.ai-settings summary {
-  color: var(--espresso);
-}
-
-.ai-settings label {
-  padding: 0 10px 10px;
-}
-
 .feed {
   display: grid;
   gap: 14px;
@@ -510,6 +496,16 @@ button:focus-visible,
   display: grid;
   gap: 10px;
   padding: 0 14px 14px;
+}
+
+.log-entry-photo {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #d7e4dd;
+  object-fit: cover;
 }
 
 .log-entry-body p {
